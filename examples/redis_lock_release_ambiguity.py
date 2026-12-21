@@ -1,40 +1,61 @@
 """
 examples/redis_lock_release_ambiguity.py -- attack synthesis against a real, currently-shipping
-piece of software: redis-py's token-gated distributed lock (`redis.lock.Lock` /
-`redis.asyncio.lock.Lock`, MIT licensed, github.com/redis/redis-py, file `redis/lock.py`).
+piece of software: redis-py's token-gated distributed lock (`redis.lock.Lock` and
+`redis.asyncio.lock.Lock`, MIT licensed, github.com/redis/redis-py, files `redis/lock.py` and
+`redis/asyncio/lock.py`).
 
-This instance models `release()`'s real, documented behavior (confirmed against the current
-source, v6.4.0, and cross-checked against github.com/redis/redis-py/issues/3847, an open,
-maintainer-acknowledged report as of this writing): `release()` captures the client's believed
-token, calls `do_release()` (a Lua script that atomically checks the stored key equals the token
-and deletes it only if so), and afterward updates the client's local belief about whether it still
-holds the lock -- but it updates that belief only on two specific outcomes of the network call:
-a clean success, or the Lua script coming back and explicitly reporting "not owned". A `do_release`
-call can have a *third*, unavoidable real outcome that redis-py's own issue #3847 names directly as
-the root cause: the network call itself is interrupted (asyncio task cancellation in the filed
-issue; a generic connection error for the plain synchronous client, modeled here) *after* the Lua
-script has already executed and deleted the key on the Redis server, but *before* the client
-receives that confirmation. Issue #3847 analyzes the consequence of this outcome for *availability*
-(the server-side key is gone, but the client, believing it still owns the lock, never retries
-releasing it -- a leak, bounded only by the key's TTL). This instance checks a different, stronger
-property -- not availability but *safety* -- and finds that the same root cause already breaks it,
-independent of and more immediately than the leak #3847 reports.
-Property (phi, the library's own safety contract): if a client believes it holds the lock
-(`local.token` is set), the server must actually agree (the key equals that token). This is
-precisely what makes the token scheme a mutual-exclusion primitive at all: every other operation
-in the library (release, extend, reacquire, owned()) trusts this belief.
+GROUND TRUTH (updated after cloning the actual repository and reading the real source directly --
+not a paraphrase or a secondhand description): as of this writing, both classes' `release()` reads
+
+    try:
+        self.do_release(expected_token)                 # (async: `await self.do_release(...)`)
+    except LockNotOwnedError:
+        if self.local.token == expected_token:
+            self.local.token = None
+        raise
+    if self.local.token == expected_token:
+        self.local.token = None
+
+exactly (sync: `redis/lock.py` lines 285-297; async: `redis/asyncio/lock.py` lines 294-306,
+differing only by `await`). This is already the *fixed* form of github.com/redis/redis-py/issues/
+#3847 -- the async docstring now says outright, "The token is only cleared after the Redis release
+operation completes successfully. This ensures that if the release is cancelled mid-operation, the
+lock state remains consistent and can be retried." So the exact bug #3847 reports (an asyncio task
+cancellation racing a premature, unconditional token-clear) is already closed in the code actually
+checked out here -- my earlier draft of this file, written from a secondhand description before I
+could clone the real repository, incorrectly called it "open" and "unfixed." That was wrong, and
+this is the correction.
+
+What survives the fix, confirmed directly from the lines above: `except LockNotOwnedError` catches
+only that one exception type. `do_release`'s Lua call can also raise a plain connection or timeout
+error (a lost/ambiguous reply: the Lua script already ran and deleted the key server-side, but the
+client's TCP read failed before the "1" came back) -- and that exception class is NOT caught here,
+so it propagates with `self.local.token` untouched, still equal to `expected_token`. The #3847 fix
+changes *when* the token is allowed to clear (after, not before, the outcome is known); it does
+nothing for an outcome that is never found out at all. This is a real, distinct trigger (an
+ordinary network error, not task cancellation) for the same underlying class of state as #3847,
+present identically in both the sync and the already-patched async class.
+
+How far that actually reaches, also confirmed directly from the real source rather than assumed:
+`owned()` (`lock.py` line 258, `asyncio/lock.py` line 265), `do_extend()`, and `do_reacquire()` never
+trust `self.local.token` alone -- each one re-reads the key's actual current value from Redis (or
+runs a Lua script that does) and compares it fresh. So a stale local belief cannot make this
+library's own API silently report "yes, still held" when it is not; every one of those calls
+surfaces the staleness as a `LockNotOwnedError` (or `owned()` correctly returning False) rather than
+acting on the false belief. My first draft of this file claimed a *safety* violation (a silent,
+undetected loss of mutual exclusion) more severe than #3847's own *availability* framing -- having
+now read the real `owned`/`extend`/`reacquire` bodies, that stronger claim does not hold: every path
+re-verifies server-side, so the consequence is the same class #3847 already names (a confusing
+exception, and a key that leaks until its TTL expires, or until some caller retries release()) --
+not a worse, silent one. What remains genuinely open is narrower than I first said: an ordinary
+connection error during release(), not just a cancelled await, is an un-caught trigger for it.
+Property (phi) below is accordingly checked at the state actually reachable by this one remaining
+trigger, and is reported as a real (if modest) gap, not the more dramatic one I first wrote.
 Adversary: no fault injection beyond what real networks already do to every RPC -- the three
-outcomes above are the complete, standard classification of what can happen to any request-reply
-call (ack, explicit nack, lost/ambiguous reply), used here as attack_synth's one-step capability
-relation (Definition 2's ~>) from any state where a release is in flight.
+outcomes modeled (ack, explicit nack via LockNotOwnedError, lost/ambiguous reply via any other
+exception) are the complete, standard classification of what can happen to any request-reply call,
+used as attack_synth's one-step capability relation (Definition 2's ~>).
 Verifier: direct equality check between the client's belief and the server's actual holder.
-
-This file attacks real, shipping code via its own authors' description of their own method -- it
-is not a toy reconstruction, and it is grounded throughout in the actual GitHub issue thread, not
-in guesswork about what the code does. It is, however, NOT a disclosure of something unknown to
-the maintainers: issue #3847 already independently reports the same root cause (ambiguous-outcome
-handling in `release()`), just analyzed for its availability consequence rather than its safety
-consequence. See the module docstring's closing paragraph for exactly what is and is not novel here.
 """
 from __future__ import annotations
 

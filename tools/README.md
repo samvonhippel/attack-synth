@@ -1,7 +1,7 @@
 # tools/
 
-Each file is a native instance in the style of one tool in `paper/threat_model_framework.tex`'s
-Example 4 (the model-checker comparison table), built from that tool's own model class and
+Each file is a native instance in the style of one tool in the submitted paper's
+Example 4 (the model-checker comparison table; see the `meta-attacker-synthesis` repository), built from that tool's own model class and
 adversary notion, and designed to be *distinct* in technique from the `papers/` instances even
 where the underlying mechanism (fixpoint, search, value iteration) is shared -- see each file's
 module docstring for exactly which parts are the real technique and which are simplifications

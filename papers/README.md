@@ -1,7 +1,7 @@
 # papers/
 
 Each file is a self-contained instance of `make_attack_synth` built from one paper in the
-comparison table (`paper/threat_model_framework.tex`, Example 5), not from the framework in the
+comparison table (the submitted paper's Example 5 -- see the `meta-attacker-synthesis` repository), not from the framework in the
 abstract. Model, property, adversary and verifier are all taken from that paper's own definitions
 -- see each file's module docstring for the specific section/definition numbers and for what had to
 be scaled down or approximated to run on the standard library alone (no SMT solver, no SPIN, no

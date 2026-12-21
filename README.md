@@ -45,17 +45,17 @@ tm.dual().realized()             # Definition 5/6: the dual threat model's reali
 `make_attack_synth`/`ModelType` and `Logic`/`ThreatModel` are two views of the same engine --
 `ThreatModel.synthesizer()` builds the exact same `AttackSynthesizer` the shorthand API returns, so
 neither is more "real" than the other. `attack_synth.py`'s own comments cite the exact Definition
-number (1-10, per `paper/threat_model_framework.tex`'s Section 6) each piece of code realizes.
+number (1-10, per the submitted paper's Section 6 -- see the `meta-attacker-synthesis` repository) each piece of code realizes.
 
 ## papers/
 
-Four more instances, one per paper in `paper/threat_model_framework.tex`'s Example 5, built from
+Four more instances, one per paper in the submitted paper's Example 5 (see the `meta-attacker-synthesis` repository), built from
 each paper's own definitions rather than from the framework in the abstract -- see
 [papers/README.md](papers/README.md). Run `python3 papers/run_all.py`.
 
 ## tools/
 
-Nine more instances, one per tool in `paper/threat_model_framework.tex`'s Example 4 (Tamarin, SPIN,
+Nine more instances, one per tool in the submitted paper's Example 4 (see the `meta-attacker-synthesis` repository) (Tamarin, SPIN,
 ProVerif, nuXmv, PRISM, HyTech, Alloy, UPPAAL, Margrave), each built from that tool's own documented
 model class and adversary notion -- see [tools/README.md](tools/README.md). Run `python3 tools/run_all.py`.
 

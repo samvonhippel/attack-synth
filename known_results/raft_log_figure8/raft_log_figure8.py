@@ -1,8 +1,15 @@
 """
-examples/raft_log_figure8.py -- independent rediscovery, via attack_synth's search, of a real,
+known_results/raft_log_figure8.py -- independent rediscovery, via attack_synth's search, of a real,
 previously published safety violation: Raft's own Figure 8 scenario (Ongaro & Ousterhout, "In
 Search of an Understandable Consensus Algorithm", USENIX ATC 2014, Section 5.4.2), the reason Raft
 restricts leaders to committing only current-term log entries directly.
+
+NOTE: this instance lives in known_results/, not vulnerability_findings/, because it is not a
+vulnerability -- it is a known result, published by Raft's own authors as the justification for an
+existing safety rule. It is kept here (rather than deleted) as evidence the search engine
+generalizes to a published algorithm's actual transition rules, not only to systems written to
+match this paper's preferred shape; see vulnerability_findings/README.md for the instances that
+*are* genuine, previously-unstated findings against real, currently-shipping software.
 
 This is a *different* kind of instance than examples/raft_election_safety.py (which attacks
 Election Safety under a hand-written single-edit adversary). Here the baseline, property, and

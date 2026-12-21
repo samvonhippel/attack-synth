@@ -183,7 +183,7 @@ class TestSeverity(unittest.TestCase):
 
 
 class TestCandidateSpace(unittest.TestCase):
-    """Definition 6's C(m) = {m' in M | m ~> m'}, exposed directly as
+    """C(m) = {m' in M | m ~> m'} (Definition 2's ~>), exposed directly as
     AttackSynthesizer.candidate_space / ThreatModel.candidate_space, should match exactly the
     set of candidates the search itself would expand at depth 1 -- i.e. everything ModelType
     offers that also passes edit_relation, and nothing else."""
@@ -198,7 +198,7 @@ class TestCandidateSpace(unittest.TestCase):
         self.assertEqual(expected, {9, 11})   # sanity: edit_relation correctly excludes +/-2
 
     def test_threat_model_and_dual_agree(self):
-        # phi must be in the Atom/Not/Op AST here so structural_dual (Definition 4) applies.
+        # phi must be in the Atom/Not/Op AST here so structural_dual (Definition 5) applies.
         verifier = lambda m, phi: (m % 2 == 0) if isinstance(phi, Atom) else (m % 2 == 1)
         edit = lambda a, b: abs(a - b) == 1
         mt = ModelType("int", universe=lambda m: (m - 1, m + 1), key=lambda m: m)

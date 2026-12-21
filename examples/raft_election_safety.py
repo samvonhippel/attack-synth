@@ -115,7 +115,7 @@ def main():
     print(f"    severity sigma = {a.sigma:.3f}  (explored {result.explored} candidate states "
           f"in {result.seconds * 1e3:.1f} ms)")
     print("  (no dual-goal demonstration here: phi is an opaque sentinel object, not a formula in "
-          "the Atom/Not/Op AST, so structural_dual(phi) -- Definition 4 -- does not apply to it; "
+          "the Atom/Not/Op AST, so structural_dual(phi) -- Definition 5 -- does not apply to it; "
           "see demos.py's LTL/CTL/etc. demos, or tools/margrave.py, for instances where phi is in "
           "that AST and goal=\"dual\" is meaningful.)")
 

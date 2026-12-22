@@ -1,8 +1,21 @@
 # extras/
 
-Findings that are real, but not judged significant enough to report as a vulnerability in their
-own right -- kept here rather than deleted, separated out from `vulnerability_findings/` so that
-folder lists only report-worthy findings.
+Things kept here rather than deleted, separated out from `vulnerability_findings/` so that folder
+lists only report-worthy, previously-unstated findings. Two different reasons land something here:
+a real finding not judged significant enough to report in its own right, or (for
+`raft_log_figure8/`) a result that is not a new finding at all.
+
+**`raft_log_figure8/`** -- an independent, mechanically-derived rediscovery (via `attack_synth`'s
+own search, not hand-encoded) of Raft's own published Figure 8 phenomenon (Ongaro & Ousterhout, "In
+Search of an Understandable Consensus Algorithm", USENIX ATC 2014, Section 5.4.2): a
+majority-replicated log entry can later be legally overwritten by a correctly elected same-term
+leader -- the reason Raft restricts leaders to committing only current-term entries. This is **not
+a vulnerability**; it is a known result, published by Raft's own authors as the justification for an
+existing safety rule. It is kept as evidence the search engine generalizes to a published
+algorithm's actual transition rules, not only to systems written to match this project's preferred
+shape -- just not an interesting result in its own right, so it is kept but not featured.
+
+Run it directly: `python3 extras/raft_log_figure8/raft_log_figure8.py`.
 
 **`redis_lock_release_ambiguity/`** -- a real, line-cited gap in `redis-py`'s distributed lock
 (`release()`'s `except LockNotOwnedError` catches only that one exception type, so a plain

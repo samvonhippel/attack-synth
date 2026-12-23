@@ -40,3 +40,7 @@ duality table over LTL/CTL/DEL/STL/PCTL). Moved here from the repo root, where i
 unreferenced clutter: `demos.py` is re-run fresh by `experiments/run_all.py` and its README, so
 nothing in the paper depends on this file; it is kept only as a human-readable sample of what that
 output looks like.
+
+**`tools_run_output_sample.txt`** -- the same kind of thing, for `tools/run_all.py` (the nine
+tool-generality instances). Moved here from `tools/`, for the same reason: it was stale and
+unreferenced, since `tools/run_all.py` is re-run fresh by `experiments/run_all.py`.

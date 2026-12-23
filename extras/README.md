@@ -34,3 +34,9 @@ Run it directly: `python3 extras/redis_lock_release_ambiguity/redis_lock_release
 (`aiolimiter_priority_starvation/` previously lived here pending footprint verification; it has
 since been confirmed as real, actively packaged (Debian/Fedora/Ubuntu) and is now a full report in
 `vulnerability_findings/aiolimiter_priority_starvation/`.)
+
+**`demos_run_output_sample.txt`** -- a saved transcript from one past run of `demos.py` (the
+duality table over LTL/CTL/DEL/STL/PCTL). Moved here from the repo root, where it was stale,
+unreferenced clutter: `demos.py` is re-run fresh by `experiments/run_all.py` and its README, so
+nothing in the paper depends on this file; it is kept only as a human-readable sample of what that
+output looks like.

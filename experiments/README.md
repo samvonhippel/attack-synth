@@ -43,7 +43,14 @@ they are a large, separate third-party research toolchain, not something to bund
 ## New domain -- real-package vulnerability hunt (`sec:new-domain`, paragraphs 2-4)
     python3 vulnerability_findings/run_all.py
 Runs all nine confirmed reports (see `vulnerability_findings/README.md` for the full accounting,
-including which were found blind).
+including which were found blind). Each report now runs in its own fresh subprocess rather than
+being imported one after another in one long-lived process: `pybreaker_half_open_trial_flood`
+deliberately exercises a real thread-scheduling race against the real wall clock (no virtual
+clock -- scheduling/concurrency is the capability under test), and running it in-process right
+after another report could let that report's residual CPU/thread load perturb the race and
+produce a spurious "no attack found." Subprocess isolation removed that failure mode; every
+report, including this one, is now reliably reproducible both standalone and as part of the full
+batch.
 
     python3 vulnerability_findings/autoformalize/limits_sliding_window.py
     python3 vulnerability_findings/autoformalize/tenacity_shared_stats.py

@@ -11,6 +11,13 @@ vulnerabilities" -- not a deterministic, rerunnable experiment. Its raw transcri
 `vulnerability_findings/naive_audit/raw_report.md` if you want to read it, but there is nothing to
 re-execute.
 
+Also deliberately excluded, for the same reason: `blind_formalized_audit/`. This is the transcript
+of the *other* blind-audit experiment (`experiments-extra.tex`'s "Besides the naive-source-audit
+comparison...": three fresh model instances reasoning from a plain-English problem statement, no
+tools). It replaced an earlier, unverifiable version of this same claim that had no saved
+transcript anywhere in this repo or its history -- see `blind_formalized_audit/README.md` for the
+full methodology, scoring, and caveats.
+
 ## Case study 1 -- von Hippel et al. (`sec:case-studies`, paragraph 1)
     python3 papers/run_all.py vonhippel
 Reproduces the daisy-process/interface-equivalence attack and its one documented encoding

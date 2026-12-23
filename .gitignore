@@ -2,3 +2,5 @@ __pycache__/
 *.aux
 *.log
 *.out
+papers/bailluet_extra/gadgets_target
+papers/bailluet_extra/gadgets_target.o

@@ -71,6 +71,9 @@ def ltl_sat(tr, phi, i=0):
 
 
 def ltl_universe(m):
+    # Candidates of all three lengths at once: len(m)-1/len(m)/len(m)+1, so that ltl_edit's
+    # delete- and duplicate-a-step cases (not just the same-length flip-one-proposition case)
+    # have something to match against in this universe.
     for n in (len(m) - 1, len(m), len(m) + 1):
         if n >= 1:
             yield from itertools.product(SUBSETS, repeat=n)
@@ -79,11 +82,15 @@ def ltl_universe(m):
 def ltl_edit(x, y):
     """Trace operator: flip one proposition at one position, delete one step, or duplicate one step."""
     if len(x) == len(y):
+        # Same length: only legal if exactly one step differs, and there by exactly one
+        # proposition (the symmetric difference of the two frozensets has size 1).
         diff = [(a, b) for a, b in zip(x, y) if a != b]
         return len(diff) == 1 and len(diff[0][0] ^ diff[0][1]) == 1
     if len(y) == len(x) - 1:
+        # One step shorter: legal only if y is x with exactly one position deleted.
         return any(x[:i] + x[i + 1:] == y for i in range(len(x)))
     if len(y) == len(x) + 1:
+        # One step longer: legal only if y is x with exactly one position duplicated.
         return any(x[:i + 1] + x[i:] == y for i in range(len(x)))
     return False
 
@@ -131,6 +138,9 @@ def ctl_sat_set(K, phi):
     if n == "AX":
         return AX(a[0])
     if n in ("EF", "EU"):                       # lfp
+        # Least fixpoint from below, starting at `goal` (EF/EU's base case) and monotonically
+        # adding predecessors that still satisfy `hold` -- terminates because S is finite, so
+        # the sets Z can only grow a finite number of times before Z2 == Z.
         goal, hold = (a[0], S) if n == "EF" else (a[1], a[0])
         Z = set(goal)
         while True:
@@ -139,6 +149,9 @@ def ctl_sat_set(K, phi):
                 return Z
             Z = Z2
     if n in ("AF", "AU"):
+        # Same lfp scheme as EF/EU, but a predecessor only joins Z once ALL its successors are
+        # already in Z (succ(s) <= Z) -- the "A" (for-all-paths) reading, and it must additionally
+        # have at least one successor (succ(s)) so a dead-end state is never vacuously included.
         goal, hold = (a[0], S) if n == "AF" else (a[1], a[0])
         Z = set(goal)
         while True:
@@ -147,6 +160,8 @@ def ctl_sat_set(K, phi):
                 return Z
             Z = Z2
     if n == "EG":                               # gfp
+        # Greatest fixpoint from above: start with everything satisfying a[0] and repeatedly
+        # shrink to states that also have an EX-successor still in Z, until stable.
         Z = set(a[0])
         while True:
             Z2 = a[0] & EX(Z)
@@ -272,6 +287,11 @@ class DTMC:
 
 
 def reach_prob(M, target, bound):
+    # Bounded (bound is not None) or unbounded reachability probability via backward value
+    # iteration: x[s] converges to Pr(reach target within <= remaining steps, from s). With a
+    # bound, iterate exactly `bound` times (PCTL's P(F<=k phi)); without one, iterate until the
+    # fixpoint is reached (within 1e-13) -- 100000 is just a safety cap on that unbounded case,
+    # not itself a PCTL parameter.
     x = [1.0 if s in target else 0.0 for s in range(len(M.P))]
     for _ in range(bound if bound is not None else 100000):
         y = [1.0 if s in target else sum(p * v for p, v in zip(M.P[s], x)) for s in range(len(M.P))]
@@ -283,6 +303,9 @@ def reach_prob(M, target, bound):
 
 
 def pctl_sat(M, phi):
+    # phi.name encodes the probability bound, e.g. "P>=0.99"; path.name encodes the path formula,
+    # e.g. "G<=50" (bounded-G) or "F" (unbounded-F) -- this is a compact PCTL fragment, not the
+    # general Op AST interpreted elsewhere, so it's parsed with regexes rather than recursion.
     mt = re.fullmatch(r"P(>=|<=|>|<)([0-9.]+)", phi.name)
     cmp_, p = mt.group(1), float(mt.group(2))
     path = phi.args[0]
@@ -292,7 +315,10 @@ def pctl_sat(M, phi):
     if kind == "F":
         pr = reach_prob(M, holds, bound)
     else:
+        # P(G phi) = 1 - P(F not-phi): G-probability is the complement of reaching a "not holds" state.
         pr = 1.0 - reach_prob(M, set(range(len(M.P))) - holds, bound)
+    # +-1e-12 slack absorbs the value-iteration's own numerical error so a probability that is
+    # mathematically exactly at the bound isn't misclassified by float rounding.
     return {">=": pr >= p - 1e-12, ">": pr > p + 1e-12, "<=": pr <= p + 1e-12, "<": pr < p - 1e-12}[cmp_]
 
 
@@ -306,6 +332,9 @@ def dtmc_universe(M):
         for j in range(n):
             for d in DELTAS:
                 row = list(M.P[i])
+                # Move mass FROM whichever other entry in the row currently has the most of it
+                # (the adversary's cheapest source of probability mass to redirect toward j),
+                # TO entry j -- this keeps the row's own entries nonnegative by construction.
                 k = max((t for t in range(n) if t != j), key=lambda t: row[t])
                 if row[k] < d:
                     continue
@@ -319,6 +348,9 @@ def dtmc_edit(x, y):
     if len(diff) != 1 or x.labels != y.labels:
         return False
     i = diff[0]
+    # L1 distance between old and new row: moving BUDGET of mass changes exactly two entries by
+    # BUDGET each (one down, one up), hence the factor of 2; the row must also still sum to 1
+    # (a DTMC's transition probabilities), checked separately below.
     l1 = sum(abs(a - b) for a, b in zip(x.P[i], y.P[i]))
     return l1 <= 2 * BUDGET + 1e-12 and abs(sum(y.P[i]) - 1) < 1e-9
 
@@ -354,6 +386,9 @@ WINDOW, EPS_STEPS = range(2, 10), (-0.75, -0.5, -0.25, 0.25, 0.5, 0.75)
 
 
 def stl_universe(sig):
+    # Perturb exactly one sample by one of EPS_STEPS -- a signed step rather than a continuous
+    # range, since the search needs a finite, enumerable universe(m) to iterate (see the module
+    # docstring's "universe(m) -> candidates" over neighbors() distinction in attack_synth.py).
     for i in range(len(sig)):
         for d in EPS_STEPS:
             yield sig[:i] + (round(sig[i] + d, 3),) + sig[i + 1:]
@@ -383,6 +418,8 @@ INC = (  # binary increment: scan right to the end, then propagate the carry lef
 
 
 def run_tm(rules, word, max_steps=200):
+    # tape is a sparse dict (position -> symbol); unvisited cells read as "_" (blank) via
+    # tape.get(head, "_"), so the tape never needs pre-allocating in either direction.
     table, tape, st, head = dict(rules), dict(enumerate(word)), "scan", 0
     for _ in range(max_steps):
         if st in ("acc", "rej"):
@@ -406,6 +443,8 @@ class TMSpec:
         for n in range(1, self.max_len + 1):
             for bits in itertools.product("01", repeat=n):
                 w = "".join(bits)
+                # "canonical binary numerals only" rules out leading-zero strings like "01"
+                # (not a numeral at all) while still allowing the single-digit numeral "0" itself.
                 if w == "0" or not w.startswith("0"):       # canonical binary numerals only
                     yield w
 
@@ -420,6 +459,9 @@ def tm_sat(rules, spec):
 
 
 def tm_universe(rules):
+    # Rewrite one transition rule's right-hand side (next state, symbol to write, head move) to
+    # every possible combination -- the full TM_STATES x TM_SYMS x TM_MOVES product -- while
+    # leaving every other rule (and the left-hand side (k, _) being matched on) untouched.
     for i, (k, _) in enumerate(rules):
         for new in itertools.product(TM_STATES, TM_SYMS, TM_MOVES):
             yield rules[:i] + ((k, new),) + rules[i + 1:]
@@ -493,6 +535,9 @@ def mutants(src, kinds=("cmp", "arith", "const", "guard")):
     out = set()
     for idx, node in enumerate(ast.walk(tree)):
         def fresh():
+            # ast.walk's traversal order is deterministic given the same tree, so re-walking a
+            # fresh deep copy and indexing by `idx` recovers "the same node" in the copy -- lets
+            # each mutation start from an untouched tree instead of accumulating on `tree` itself.
             t = copy.deepcopy(tree)
             return t, list(ast.walk(t))[idx], t
         if "cmp" in kinds and isinstance(node, ast.Compare) and len(node.ops) == 1 and type(node.ops[0]) in CMPS:
@@ -504,6 +549,9 @@ def mutants(src, kinds=("cmp", "arith", "const", "guard")):
             for d in (-1, 1):
                 t, n, root = fresh(); n.value += d; out.add(ast.unparse(root))
         if "guard" in kinds and isinstance(node, ast.If):
+            # Guard removal: splice the if-statement's own body in place of itself in its
+            # parent's statement list, i.e. delete the guard but keep executing what it guarded
+            # unconditionally (the "x <= balance" check being removed from `withdraw`, e.g.).
             t, n, root = fresh()
             for par in ast.walk(root):
                 if hasattr(par, "body") and isinstance(par.body, list) and n in par.body:
@@ -564,6 +612,10 @@ def run(demo: Demo, steps: Optional[int], verbose: bool):
     if r.found:
         b = r.best
         row["best"] = f"σ={b.sigma:.2f}  {demo.describe(b.path[0], b.model)}"
+    # "agrees" means this dual formula (either the paper's Example 2 table entry, or this
+    # demo's own semantically-fixed version of it) picks out exactly the same attacked models as
+    # the primary goal="violate" search -- the empirical check that (phi)^d really is equivalent
+    # to not-phi for this instance, compared by model identity (key), not by attack count alone.
     keys = lambda res: {demo.synth.model_type.key(a.model) for a in res.attacks}
     for field_, attr in (("dual", demo.dual), ("fixed", demo.dual_fixed)):
         if attr is not None:
@@ -594,6 +646,9 @@ def main():
             continue
         rows.append(run(d, args.steps, args.verbose))
         if d.steps > 1 and not args.steps:                      # also show the weaker adversary
+            # Only CPU declares steps=2 (prime+probe needs two edits to break non-interference);
+            # re-run it at k=1 too, but only when the user hasn't already forced a --steps value,
+            # so the printed table also shows what a single-edit adversary alone can (not) do.
             rows.append(run(d, 1, False))
     print(f"\n{'demo':7}{'k':>2} {'cands':>6} {'attacks':>8} {'ms':>7}  {'dual(table)':17}{'dual(fixed)':13} best attack")
     for r in rows:

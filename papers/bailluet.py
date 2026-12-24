@@ -57,6 +57,8 @@ def gadget_library(target_addr: int) -> tuple:
     rbx, write rax to memory at the address in rbx ("mov [rbx], rax" -- an arbitrary-write
     primitive), and add an immediate to rax."""
     def pop_rax(s):
+        # rsp (regs[2]) doubles as the simulated stack pointer: pop reads mem[rsp] into rax
+        # (regs[0]) and then advances rsp by one, masked to stay an 8-bit "address".
         return Gadget("pop rax; ret",
                      pre=lambda s: s.regs[2] < len(s.mem),
                      post=lambda s: mk(s, regs=(s.mem[s.regs[2]], s.regs[1], (s.regs[2] + 1) & MASK)))
@@ -83,6 +85,9 @@ def perturb_unpredictable(s: State, domain=range(0, 256, 37)) -> tuple:
     """Re-samples the one attacker-unpredictable memory byte (e.g. a canary/offset at a fixed
     index) over a coarse grid of its domain, holding everything else fixed -- the paper's
     `forall u` quantifier, checked by sampling rather than an SMT solver."""
+    # step=37 over 0..255 is just a coarse, roughly-evenly-spaced grid (about 7 samples) that
+    # keeps the exhaustive `robust=True` check (attack_synth.py's `all(holds(p) for p in
+    # perturb(c))`) cheap, while still covering low/high/mid values of the unpredictable byte.
     i = s.canary_idx
     return tuple(mk(s, mem=s.mem[:i] + (v,) + s.mem[i + 1:]) for v in domain)
 

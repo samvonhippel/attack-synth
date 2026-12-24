@@ -73,6 +73,8 @@ def main(binary_path: str = "gadgets_target") -> None:
     print("target_func at", hex(target_addr))
 
     t1 = time.time()
+    # needs_return=False: we only care that target_func is reached with the right arguments in
+    # registers (System V AMD64 rdi/rsi/rdx), not that control returns cleanly afterward.
     chain = rop.func_call(target_addr, [0xDEADBEEF, 0x40, 0x7B], needs_return=False)
     print(f"[{time.time()-t1:.1f}s] ropbot's real chain-synthesis search (func_call) found a chain")
     chain.print_payload_code()

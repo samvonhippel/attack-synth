@@ -63,6 +63,9 @@ class BoundedResponse:
 
 
 def monitor_violated(trace: tuple, phi: BoundedResponse) -> bool:
+    # last_req tracks the index of the most recent unacknowledged req (None if none is pending);
+    # a new req simply restarts the clock, and an ack clears it -- so this flags a violation the
+    # instant any single req has gone k actions without being ack'd, scanning the trace once.
     last_req = None
     for i, a in enumerate(trace):
         if a == phi.req:

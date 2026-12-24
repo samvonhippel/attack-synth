@@ -93,11 +93,18 @@ def epsilon_ball(M: DTMC, epsilon: float, variant: Variant, allowed: frozenset, 
     structure_preserving = variant in ("SPSS", "SPST")
     transition_restricted = variant in ("ST", "SPST")
     for i in range(n):
+        # cols = the columns of row i the adversary is allowed to touch at all, per variant:
+        # ST/SPST narrow this to the declared `allowed` pairs; SPSS/SPST additionally forbid any
+        # column that is exactly 0 in the baseline (structure-preserving: no new transitions).
         cols = [j for j in range(n) if (not transition_restricted or (i, j) in allowed)
                 and (not structure_preserving or M.P[i][j] > 0)]
         if len(cols) < 2:
             continue
         for _ in range(samples_per_row):
+            # Move d mass from column k to column j, picked from GRID (a fixed step-size ladder
+            # rather than a continuous epsilon-ball) -- a cheap, derivative-free stand-in for the
+            # paper's exact continuous optimizer (see module docstring); rejected if d exceeds the
+            # caller's epsilon or there isn't d worth of mass at k to take.
             j, k = rng.sample(cols, 2)
             d = rng.choice(GRID)
             if d > epsilon or M.P[i][k] < d:
@@ -162,6 +169,9 @@ def main():
     print("Oakley et al. -- DTMC epsilon-ball attack synthesis")
     print(f"  base model:  Pr(F<=20 delivered) = {prob_of(M, phi):.4f}   phi: {phi}")
     for variant in ("SS", "ST", "SPSS", "SPST"):
+        # For the transition-restricted variants, declare an allow-list of exactly the backoff
+        # chain's "real" transitions (each row's success/retry edges into "delivered" or the next
+        # backoff state) -- SS/SPSS ignore `allowed` entirely (every column of a row is fair game).
         allowed = frozenset({(1, 5), (1, 2), (2, 5), (2, 3), (3, 5), (3, 6)}) if variant in ("ST", "SPST") else frozenset()
         rep = robustness_report(M, phi, delta=0.02, epsilon=0.1, variant=variant, allowed=allowed, budget=3000)
         r = rep["result"]

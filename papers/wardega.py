@@ -63,11 +63,16 @@ def first_observation_time(grid: Grid, start: int, start_pos, other_plans: dict,
         others_at_t = {pos for rid, plan in other_plans.items() for pos in [plan.get(t)] if pos is not None}
         if any(grid.observes(r, o) for r in R for o in others_at_t):
             return t, R
+        # Not yet observed at time t: advance the whole reachable set one step (every cell
+        # adjacent to a current member becomes reachable at t+1), then check again.
         R = {n for r in R for n in grid.adjacent(r)}
     return max_t, R
 
 
 def unobserved_neighbors(grid: Grid, pos, t, other_plans: dict):
+    # The adjacency check is against where the other (non-compromised) robots are *planned* to be
+    # at t+1 (the step the compromised robot is about to take into), not at t -- co-observation is
+    # about who ends up next to whom after the move, which is what the search must stay clear of.
     others_at_t1 = {p for plan in other_plans.values() for p in [plan.get(t + 1)] if p is not None}
     for n in grid.adjacent(pos):
         if not any(grid.observes(n, o) for o in others_at_t1):

@@ -92,15 +92,23 @@ def ruleset_edits(ruleset: tuple):
     """The four single-edit vectors: insert, delete, flip a rule's action, swap adjacent rules --
     exactly the edits Margrave's own change-impact analysis is designed to catch the effect of."""
     n = len(ruleset)
+    # insert: every position i (0..n, so also before the first and, notably, after the last --
+    # margrave_neighbors below then filters out any resulting ruleset that no longer ends in the
+    # mandatory catch-all), crossed with every rule in CANDIDATE_LIBRARY.
     for i in range(n + 1):
         for cand in CANDIDATE_LIBRARY:
             yield ruleset[:i] + (cand,) + ruleset[i:]
+    # delete: drop rule i outright, unless it's the ruleset's only rule (n > 1 guards that; an
+    # empty ruleset can't satisfy is_catchall anyway, but this skips generating it at all).
     for i in range(n):
         if n > 1:
             yield ruleset[:i] + ruleset[i + 1:]
+    # flip: rule i's action is toggled permit<->deny, everything else about it unchanged.
     for i in range(n):
         flipped = "deny" if ruleset[i].action == "permit" else "permit"
         yield ruleset[:i] + (ruleset[i]._replace(action=flipped),) + ruleset[i + 1:]
+    # swap: exchange two adjacent rules i, i+1 -- the only edit that can change which rule
+    # R_applies to a request without changing any rule's own content (first-applicable ordering).
     for i in range(n - 1):
         yield ruleset[:i] + (ruleset[i + 1], ruleset[i]) + ruleset[i + 1:]
 

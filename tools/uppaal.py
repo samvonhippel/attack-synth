@@ -49,6 +49,10 @@ def invariant_ok(loc, val, p: Params) -> bool:
 
 
 def neighbors(state, p: Params):
+    # state = (task location, watchdog location, task clock x, watchdog clock y). Up to four kinds
+    # of successor are offered from any one state (UPPAAL's own composition: interleaved delay and
+    # discrete channel-synchronized/local transitions), and more than one may be enabled at once --
+    # the search below explores all of them, not just the first that applies.
     tl, wl, x, y = state
     if invariant_ok(tl, x + DT, p) and invariant_ok(wl, y + DT, p):
         yield (tl, wl, round(x + DT, 6), round(y + DT, 6))         # delay (both clocks tick at rate 1)

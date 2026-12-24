@@ -40,8 +40,14 @@ DURATION = {"NS_GREEN": 5, "NS_YELLOW": 2, "EW_GREEN": 5, "EW_YELLOW": 2}
 
 def honest_next(v: Vars) -> Vars:
     if v.timer + 1 < DURATION[v.phase]:
+        # Still mid-phase: a pending walk_req is granted (walk becomes True) only once some
+        # direction's light has turned yellow, and walk_req is cleared the instant walk is granted
+        # (walk_req and not walk) -- so the two never stay simultaneously true past this step.
         walk = v.walk or (v.walk_req and v.phase in ("NS_YELLOW", "EW_YELLOW"))
         return Vars(v.phase, v.timer + 1, v.walk_req and not walk, walk)
+    # Phase duration elapsed: advance to the next phase in ORDER, resetting the timer; `walk` is
+    # forced back off the moment a direction turns green again (the invariant-preserving reset
+    # that relation_mutation below specifically omits).
     nxt = ORDER[(ORDER.index(v.phase) + 1) % 4]
     return Vars(nxt, 0, v.walk_req, False if nxt in ("NS_GREEN", "EW_GREEN") else v.walk)
 

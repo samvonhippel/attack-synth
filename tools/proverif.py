@@ -61,6 +61,9 @@ def decrypt_clause(fixed=True):
 
 
 def closure(initial: frozenset, extra_rules) -> frozenset:
+    # Naive forward chaining to the least fixpoint: each round, every rule is re-applied to the
+    # CURRENT facts (not just facts added last round, unlike a semi-naive evaluator), and the
+    # round only stops once no rule derives anything genuinely new (new - facts is empty).
     facts = set(initial)
     rules = dy_clauses() + list(extra_rules)
     changed = True

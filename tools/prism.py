@@ -45,8 +45,12 @@ def value_iteration(M: MDP, target: set, bound: int, minimize: bool) -> float:
                 y.append(1.0)
                 continue
             if not M.actions[s]:
+                # A state with no declared actions (e.g. target already reached, or a true sink)
+                # just carries its current value forward unchanged.
                 y.append(x[s])
                 continue
+            # The MDP's nondeterminism (which action fires) is resolved adversarially: `pick` is
+            # min for Pmin (the worst-case scheduler we want a lower bound against) or max for Pmax.
             y.append(pick(sum(p * x[s2] for p, s2 in dist) for dist in M.actions[s].values()))
         x = y
     return x[M.init]
@@ -78,6 +82,8 @@ def perturbations(M: MDP, epsilon: float, rng: random.Random, samples=40):
         for name, dist in acts.items():
             states = [s2 for _, s2 in dist]
             if len(states) < 2:
+                # A single-outcome action's distribution is a fixed (1.0, next_state) pair --
+                # nothing to redistribute probability mass between.
                 continue
             for _ in range(samples):
                 i, j = rng.sample(range(len(dist)), 2)

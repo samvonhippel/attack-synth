@@ -101,6 +101,9 @@ def main():
     print(f"  assertion holds for the intended instance: {assertion_holds(intended_instance())}")
     r = find_counterexample()
     if r.found:
+        # Set difference against the intended instance decomposes the counterexample into what's
+        # wrong with it: pairs it adds beyond what ownership/sharing justify (the actual
+        # vulnerability) versus pairs it happens to drop (incidental, not itself a violation).
         extra = sorted(r.best.model - intended_instance())
         missing = sorted(intended_instance() - r.best.model)
         print(f"  counterexample instance found: canAccess = {sorted(r.best.model)}")

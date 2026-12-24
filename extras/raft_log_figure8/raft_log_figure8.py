@@ -62,6 +62,11 @@ State = tuple
 
 
 def last_entry(log):
+    # Scan from the end for the last non-None slot; `.index(t)` on the reversed list recovers that
+    # slot's position from the back, which len(log)-1-that converts back to a forward 0-based
+    # index (NOTE: this finds the position of the first occurrence of VALUE t from the back, which
+    # coincides with "the last non-None slot" only because terms are non-decreasing along a log --
+    # no later slot can hold an earlier value equal to t once t itself has appeared last).
     for t in reversed(log):
         if t is not None:
             idx = len(log) - 1 - list(reversed(log)).index(t)
